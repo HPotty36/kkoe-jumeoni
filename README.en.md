@@ -32,7 +32,9 @@ Fifteen come ready. You can tie your own on a good day and leave them for a bad 
 
 1. Download `kkoe-jumeoni-x.y.z.apk` from the [latest release](https://github.com/HPotty36/kkoe-jumeoni/releases/latest) and open it.
 2. If your browser or file app asks for permission to install unknown apps, allow it.
-3. If Play Protect says it has not seen the app before, choose **Scan app** and carry on.
+
+> [!WARNING]
+> **Google Play Protect may block installs and updates.** When 0.2.1 was scanned on an emulator in December 2026, it was blocked as an app that "may be harmful", with no further reason given. All of the code is in this repository, so you can read it and [build it yourself](#build).
 
 Needs Android 8.0 or later. After that, updates install from inside the app.
 
