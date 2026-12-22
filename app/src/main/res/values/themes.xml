@@ -1,0 +1,7 @@
+<resources>
+    <color name="backdrop">#DFDEE4</color>
+    <color name="icon_backdrop">#DFDEE4</color>
+    <style name="Theme.Kkoe" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/backdrop</item>
+    </style>
+</resources>

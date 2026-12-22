@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- README 갤러리. ?theme=light|dark&lang=ko|en&dir=<화면 캡처 폴더> 로 열고 1372x836, 배율 2로 찍는다. -->
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Pretendard;font-weight:400;src:url(../app/src/main/res/font/pretendard_regular.otf)}
+@font-face{font-family:Pretendard;font-weight:700;src:url(../app/src/main/res/font/pretendard_bold.otf)}
+*{box-sizing:border-box}html,body{background:transparent}
+body{margin:0;width:1372px;height:836px;font-family:Pretendard}
+main{width:100%;height:100%;border-radius:28px;background:#EDECF0;color:#17161A;display:flex;justify-content:space-between;padding:44px 42px 0}
+.dark main{background:#17161A;color:#F2F1F4}
+figure{margin:0;width:303px;text-align:center}
+img{display:block;width:303px;height:654px;object-fit:cover;object-position:top;border-radius:26px;box-shadow:0 0 0 1px #0000001f}
+.dark img{box-shadow:0 0 0 1px #ffffff2b}
+b{display:block;font-size:25px;margin-top:22px;letter-spacing:-.5px}span{display:block;font-size:18px;margin-top:5px;color:#5B5963;letter-spacing:-.2px}.dark span{color:#9F9DA8}
+</style>
+<body><main></main><script>
+const q=new URLSearchParams(location.search),en=q.get('lang')==='en',d=q.get('theme')==='dark'?'D':'L';if(d==='D')document.body.className='dark';
+const t=en?[['Pouches','Labelled with when to open'],['Pull the cord','The knot slips loose'],['The slip','One plan, one thing to do'],['Record','Dates and notes to yourself']]:[['걸이','언제 열지만 적혀 있습니다'],['끈 풀기','아래로 당기면 풀립니다'],['쪽지','꾀 한 줄과 지금 할 일'],['기록','그때 남긴 말이 모입니다']];
+document.querySelector('main').innerHTML=['1','3m2','4','5'].map((n,i)=>`<figure><img src="${q.get('dir')}/g${d}${n}.png"><b>${t[i][0]}</b><span>${t[i][1]}</span></figure>`).join('');
+</script>

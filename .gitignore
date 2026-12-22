@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+gw.ps1
+last.log
+release.keystore
+keystore.properties
+*.apk
+hs_err_pid*.log
