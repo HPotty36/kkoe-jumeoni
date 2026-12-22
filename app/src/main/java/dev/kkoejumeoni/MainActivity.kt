@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kkoejumeoni.update.Updater
@@ -95,10 +96,13 @@ private fun App(store: Store, updater: Updater, scope: CoroutineScope) {
             val id = screen.substringAfter('/', "")
             val dark = LocalPalette.current.dark
             val bars = rememberBars()
+            // 사라지던 화면으로 곧바로 돌아와도 다시 맞추도록, 앞에 나와 있을 때만 건다
+            val front = path.substringAfterLast('|') == screen
             when (screen.substringBefore('/')) {
                 "open" -> {
                     // 버린 뒤 사라지는 전환 동안에도 그릴 수 있게 처음 받은 주머니를 쥐고 있는다
                     val pouch = remember { builtInPouches.find { it.id == id } ?: book.own.find { it.id == id }?.toPouch() }
+                    if (pouch != null && front) LaunchedEffect(Unit) { bars(onCloth(pouch.look.lining) == Color.White) }
                     if (pouch == null) LaunchedEffect(Unit) { home() } else OpenScreen(
                         pouch,
                         earlier = { except -> store.book.value.openings.filter { it.pouchId == id && it.id != except && it.note.isNotEmpty() }.takeLast(3).asReversed() },
@@ -107,21 +111,20 @@ private fun App(store: Store, updater: Updater, scope: CoroutineScope) {
                         onLeave = ::home,
                         onRewrap = { go("wrap/$id") },
                         onDiscard = { store.discard(id); home() },
-                        onDark = bars,
                     )
                 }
                 "wrap" -> {
-                    LaunchedEffect(dark) { bars(dark) }
+                    if (front) LaunchedEffect(dark) { bars(dark) }
                     WrapScreen(
                         remember { book.own.find { it.id == id } },
                         onTie = { whenText, line, more, cloth -> store.tie(id.ifEmpty { null }, whenText, line, more, cloth); home() },
                         onLeave = { if (id.isEmpty()) home() else back() },
                     )
                 }
-                "record" -> { LaunchedEffect(dark) { bars(dark) }; BackHandler { home() }; RecordScreen(book.openings, store::clearOpenings, ::home) }
-                "about" -> { LaunchedEffect(dark) { bars(dark) }; BackHandler { home() }; AboutScreen(update, { scope.launch { updater.check() } }, { scope.launch { updater.downloadAndInstall() } }, ::home) }
+                "record" -> { if (front) LaunchedEffect(dark) { bars(dark) }; BackHandler { home() }; RecordScreen(book.openings, store::clearOpenings, ::home) }
+                "about" -> { if (front) LaunchedEffect(dark) { bars(dark) }; BackHandler { home() }; AboutScreen(update, { scope.launch { updater.check() } }, { scope.launch { updater.downloadAndInstall() } }, ::home) }
                 else -> {
-                    LaunchedEffect(dark) { bars(dark) }
+                    if (front) LaunchedEffect(Unit) { bars(onCloth(Wrapper) == Color.White) }
                     HomeScreen(
                         remember(book.own) { book.own.map { it.toPouch() } },
                         remember(book.openings) { book.openings.associate { it.pouchId to it.at } },

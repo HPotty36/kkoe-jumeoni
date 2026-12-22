@@ -34,6 +34,17 @@ data class Palette(
 private val Light = Palette(Color(0xFFDFDEE4), Color(0xFF17161A), Color(0xFF5B5963), Color.White, Color(0xFFC6C4CE), false)
 private val Dark = Palette(Color.Black, Color(0xFFF2F1F4), Color(0xFF9F9DA8), Color(0xFF1D1C21), Color(0xFF34323A), true)
 
+/** 첫 화면 전체를 싼 보자기. 조각은 이 천 위에 이어 붙이므로 어느 안감과도 같으면 안 된다. */
+val Wrapper = Color(0xFF1B2F66)
+
+/** 쪽지. 종이는 어두운 모드에서도 희다. */
+val Paper = Color(0xFFFBFBFA)
+val PaperInk = Color(0xFF17161A)
+val PaperQuiet = Color(0xFF5B5963)
+
+/** 조각과 조각을 이은 솔기. 비슷한 색끼리 붙어도 경계가 보인다. */
+val Seam = Paper.copy(alpha = .45f)
+
 val LocalPalette = staticCompositionLocalOf { Light }
 
 val Pretendard = FontFamily(
@@ -53,7 +64,6 @@ object Type {
     val title = type(24, 32, FontWeight.Bold)
     val section = type(17, 24, FontWeight.Bold)
     val body = type(17, 28)
-    val label = type(14, 20, FontWeight.SemiBold)
     val button = type(17, 24, FontWeight.SemiBold)
     val small = type(14, 21)
 }
@@ -77,7 +87,7 @@ fun KkoeTheme(content: @Composable () -> Unit) {
 }
 
 /** 안감 색 위에 올릴 글자색. */
-fun onCloth(cloth: Color): Color = if (cloth.luminance() > .28f) Color(0xFF17161A) else Color.White
+fun onCloth(cloth: Color): Color = if (cloth.luminance() > .28f) PaperInk else Color.White
 
 /**
  * 안드로이드는 한글을 낱말 중간에서 줄바꿈한다. 글자 사이에 보이지 않는 이음표를 넣어 띄어쓰기에서만 끊기게 한다.

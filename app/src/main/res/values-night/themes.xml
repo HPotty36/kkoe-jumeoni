@@ -1,5 +1,4 @@
 <resources>
-    <color name="backdrop">#000000</color>
     <style name="Theme.Kkoe" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/backdrop</item>
     </style>

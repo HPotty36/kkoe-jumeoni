@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.LruCache
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -31,7 +32,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -48,33 +52,46 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-private val drawn = HashMap<Pair<Look, Int>, ImageBitmap>()
+/** 그려 둔 주머니. 창 크기를 바꾸면 크기가 계속 늘어나므로 24MB까지만 쥔다. */
+private val drawn = object : LruCache<Pair<Look, Int>, ImageBitmap>(24 shl 20) {
+    override fun sizeOf(key: Pair<Look, Int>, value: ImageBitmap) = value.width * value.height * 4
+}
 
 /** 멈춰 있는 주머니. 획이 많아서 크기마다 한 번만 그려 두고 다시 쓴다. */
 @Composable
-fun PouchPicture(cloth: Look, size: Dp, modifier: Modifier = Modifier) {
-    val look = if (LocalPalette.current.dark) cloth.onBlack() else cloth
+fun PouchPicture(look: Look, size: Dp, modifier: Modifier = Modifier) {
     val px = with(LocalDensity.current) { size.roundToPx() }
     val bitmap = remember(look, px) {
-        drawn.getOrPut(look to px) {
-            ImageBitmap(px, px).also { image ->
-                CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(px.toFloat(), px.toFloat())) {
-                    pouchSpace(px.toFloat()) { drawPouch(look, px.toFloat()) }
-                }
+        drawn[look to px] ?: ImageBitmap(px, px).also { image ->
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(px.toFloat(), px.toFloat())) {
+                pouchSpace(px.toFloat()) { drawPouch(look) }
             }
+            drawn.put(look to px, image)
         }
     }
     Image(bitmap, null, modifier.size(size))
 }
 
+/** 네 번 접었다 편 쪽지. */
+fun Modifier.paper() = background(Paper).drawBehind {
+    val gap = 128.dp.toPx()
+    val shade = 14.dp.toPx()
+    var y = gap
+    while (y < size.height - gap / 3) {
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(.045f)), y - shade, y), Offset(0f, y - shade), Size(size.width, shade))
+        drawLine(Color.White, Offset(0f, y + 1), Offset(size.width, y + 1), 2f)
+        y += gap
+    }
+}
+
 @Composable
 fun TopBar(onBack: (() -> Unit)?, color: Color, title: String = "", trailing: @Composable RowScope.() -> Unit = {}) {
     Row(
-        Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
+        Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().height(56.dp).padding(start = 8.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), "뒤로", tint = color) }
-        if (title.isNotEmpty()) Text(title, Modifier.padding(start = if (onBack == null) 16.dp else 4.dp), style = Type.section, color = color)
+        if (title.isNotEmpty()) Text(title, Modifier.padding(start = if (onBack == null) 12.dp else 4.dp), style = Type.section, color = color)
         Spacer(Modifier.weight(1f))
         trailing()
     }
@@ -121,7 +138,7 @@ private data class Line(val number: String, val name: String)
 
 private val helpLines = listOf(Line("109", "자살예방 상담전화"), Line("1577-0199", "정신건강 위기상담전화"))
 
-/** 꾀로 넘길 수 없는 날을 위한 전화번호. 걸이 화면 끝과 모든 쪽지 끝에 둔다. */
+/** 꾀로 넘길 수 없는 날을 위한 전화번호. 첫 화면 끝과 모든 쪽지 끝에 둔다. */
 @Composable
 fun HelpLines(color: Color, quiet: Color, modifier: Modifier = Modifier) {
     val context = LocalContext.current

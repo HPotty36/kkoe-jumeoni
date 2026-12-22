@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -22,15 +23,14 @@ import dev.kkoejumeoni.keepWords
 
 /** 새 버전이 있을 때만 첫 화면에 나오는 한 줄. */
 @Composable
-fun UpdateLine(state: UpdateState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun UpdateLine(state: UpdateState, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val version = state.release?.version ?: return
-    val p = LocalPalette.current
     Row(
-        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 48.dp).padding(horizontal = 10.dp),
+        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 48.dp).padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("새 버전 $version", Modifier.weight(1f), style = Type.body, color = p.ink)
-        Text(if (state is UpdateState.Downloading) "${state.percent}%" else "업데이트", style = Type.button, color = p.ink)
+        Text("새 버전 $version", Modifier.weight(1f), style = Type.body, color = color)
+        Text(if (state is UpdateState.Downloading) "${state.percent}%" else "업데이트", style = Type.button, color = color)
     }
 }
 

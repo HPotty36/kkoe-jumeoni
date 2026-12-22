@@ -12,13 +12,18 @@ class TextTest {
         assertEquals(emptyList<String>(), verticalColumns("   ", 8))
     }
 
+    @Test fun `글에 넣어 둔 줄바꿈에서는 세로줄도 바꾼다`() {
+        assertEquals(listOf("할 일이", "너무 많을 때"), verticalColumns("할 일이\n너무 많을 때", 8))
+        assertEquals(listOf("급하지 않으면", "열지 말고,", "급하면 열라."), verticalColumns(OPENING_WORDS, 8))
+    }
+
     @Test fun `긴 낱말은 줄 길이에서 끊고 이모지는 한 칸으로 센다`() {
         assertEquals(listOf("가나다라", "마바"), verticalColumns("가나다라마바", 4))
         assertEquals(listOf("👍🏽"), glyphs("👍🏽"))
     }
 
     @Test fun `모든 세로줄은 정한 칸을 넘지 않는다`() {
-        for (p in builtInPouches) for (c in verticalColumns(p.line, 8)) {
+        for (p in builtInPouches) for (c in verticalColumns(p.line, 8) + verticalColumns(p.whenText, 8)) {
             assertTrue("${p.id}: $c", glyphs(c).sumOf { if (it == " ") 1L else 2L } <= 16)
         }
     }

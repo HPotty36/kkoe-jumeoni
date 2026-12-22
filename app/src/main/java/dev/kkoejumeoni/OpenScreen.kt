@@ -40,18 +40,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -63,7 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.launch
 
-/** 주머니 하나를 여는 화면. 끈을 당겨 풀면 안감 색이 번지고 쪽지가 나온다. */
+/** 주머니 하나를 여는 화면. 바탕은 처음부터 안감 색이고, 끈을 당겨 풀면 쪽지가 올라와 펼쳐진다. */
 @Composable
 fun OpenScreen(
     pouch: Pouch,
@@ -73,31 +73,36 @@ fun OpenScreen(
     onLeave: () -> Unit,
     onRewrap: () -> Unit,
     onDiscard: () -> Unit,
-    onDark: (Boolean) -> Unit,
 ) {
     var openingId by rememberSaveable { mutableStateOf<String?>(null) }
     var note by rememberSaveable { mutableStateOf("") }
     val spread = remember { Animatable(if (openingId == null) 0f else 1f) }
+    /** 입구로 올라온 접힌 쪽지의 자리. 여기서부터 펼쳐진다 */
+    var folded by remember { mutableStateOf(Rect.Zero) }
     val scope = rememberCoroutineScope()
-    val palette = LocalPalette.current
+    val cloth = pouch.look.lining
 
     fun keepNote() { openingId?.let { onNote(it, note) } }
     val leave = { keepNote(); onLeave() }
     BackHandler { leave() }
 
-    val clothIsDark = onCloth(pouch.look.lining) == Color.White
-    LaunchedEffect(openingId != null) { onDark(if (openingId != null) clothIsDark else palette.dark) }
+    /** 펼치는 동안 [from]에서 [to]까지를 0..1로 나타낸 것 */
+    fun phase(from: Float, to: Float) = ((spread.value - from) / (to - from)).coerceIn(0f, 1f)
 
-    Box(Modifier.fillMaxSize().background(palette.backdrop)) {
-        if (spread.value < 1f) Tied(pouch, leave) {
+    Box(Modifier.fillMaxSize().background(cloth)) {
+        if (spread.value < 1f) Tied(pouch, { 1 - phase(0f, .3f) }, leave) { slip ->
+            folded = slip
             openingId = onUntie()
             scope.launch { spread.animateTo(1f, tween(560, easing = FastOutSlowInEasing)) }
         }
         openingId?.let { id ->
             Box(Modifier.fillMaxSize().drawWithContent {
-                if (spread.value >= 1f) drawContent() else {
-                    val center = Offset(size.width / 2, size.height * .46f)
-                    clipPath(Path().apply { addOval(Rect(center, size.height * 1.1f * spread.value)) }) { this@drawWithContent.drawContent() }
+                val s = spread.value
+                val seen = lerp(folded, Rect(Offset.Zero, size), s)
+                if (s >= 1f) drawContent() else clipRect(seen.left, seen.top, seen.right, seen.bottom) {
+                    this@drawWithContent.drawContent()
+                    // 다 펼쳐질 때까지는 빈 종이로 덮어, 잘린 글과 종이 아래의 입력칸이 비치지 않게 한다
+                    drawRect(Paper, seen.topLeft, seen.size, alpha = 1 - phase(.45f, .9f))
                 }
             }) {
                 Slip(
@@ -112,8 +117,8 @@ fun OpenScreen(
 private const val ENOUGH = .62f
 
 @Composable
-private fun Tied(pouch: Pouch, onBack: () -> Unit, onUntied: () -> Unit) {
-    val palette = LocalPalette.current
+private fun Tied(pouch: Pouch, words: () -> Float, onBack: () -> Unit, onUntied: (slip: Rect) -> Unit) {
+    val on = onCloth(pouch.look.lining)
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val travel = with(LocalDensity.current) { 150.dp.toPx() }
@@ -122,6 +127,7 @@ private fun Tied(pouch: Pouch, onBack: () -> Unit, onUntied: () -> Unit) {
     val open = remember { Animatable(0f) }
     val rise = remember { Animatable(0f) }
     var done by remember { mutableStateOf(false) }
+    var slip by remember { mutableStateOf(Rect.Zero) }
 
     // 들어왔을 때 끈이 한 번 까딱여 당기는 곳을 알려 준다
     LaunchedEffect(Unit) {
@@ -137,7 +143,7 @@ private fun Tied(pouch: Pouch, onBack: () -> Unit, onUntied: () -> Unit) {
             launch { pull.animateTo(1f, tween(260)) }
             open.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
             rise.animateTo(1f, tween(460, easing = FastOutSlowInEasing))
-            onUntied()
+            onUntied(slip)
         }
     }
 
@@ -162,28 +168,34 @@ private fun Tied(pouch: Pouch, onBack: () -> Unit, onUntied: () -> Unit) {
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TopBar(onBack, palette.ink)
+        TopBar(onBack, on)
         Text(
-            pouch.title.keepWords(), Modifier.padding(start = 28.dp, end = 28.dp, top = 20.dp).semantics { heading() },
-            style = Type.hero, color = palette.ink, textAlign = TextAlign.Center,
+            pouch.title.keepWords(), Modifier.graphicsLayer { alpha = words() }.padding(start = 28.dp, end = 28.dp, top = 20.dp).semantics { heading() },
+            style = Type.hero, color = on, textAlign = TextAlign.Center,
         )
-        Text("지금이 이때라면 끈을 아래로 당기세요.".keepWords(), Modifier.padding(start = 28.dp, end = 28.dp, top = 10.dp), style = Type.body, color = palette.quiet, textAlign = TextAlign.Center)
+        Text("지금이 이때라면 끈을 아래로 당기세요.".keepWords(), Modifier.graphicsLayer { alpha = words() }.padding(start = 28.dp, end = 28.dp, top = 10.dp), style = Type.body, color = on.copy(alpha = .9f), textAlign = TextAlign.Center)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding(), Alignment.Center) {
-            val look = if (palette.dark) pouch.look.onBlack() else pouch.look
-            val side = minOf(maxWidth * .84f, maxHeight * .72f, 380.dp)
+            val look = pouch.look
+            val px = with(LocalDensity.current) { minOf(maxWidth * .84f, maxHeight * .72f, 380.dp).toPx() }
+            fun corner(width: Float, height: Float) = Offset(width / 2 - px / 2, height * .42f - px / 2)
             Canvas(
-                Modifier.fillMaxSize().clickable(
+                Modifier.fillMaxSize().onPlaced {
+                    val loose = PouchShape(1f, look.eared)
+                    val up = slipAt(loose, 1f).copy(bottom = loose.topY + loose.arc)
+                    val at = it.positionInRoot() + corner(it.size.width.toFloat(), it.size.height.toFloat())
+                    slip = Rect(at + inPouch(up.topLeft, px), at + inPouch(up.bottomRight, px))
+                }.clickable(
                     remember { MutableInteractionSource() }, null, enabled = !done, onClickLabel = "끈 풀기", role = Role.Button,
                 ) { untie() }.semantics { contentDescription = "${pouch.title} 주머니. 묶여 있음" },
             ) {
-                val px = side.toPx()
                 val shape = PouchShape(open.value, look.eared)
-                translate(size.width / 2 - px / 2, size.height * .42f - px / 2) {
+                val at = corner(size.width, size.height)
+                translate(at.x, at.y) {
                     pouchSpace(px) {
                         drawPouchBack(look, shape)
                         slipRising(shape, rise.value)
-                        drawPouchFront(look, shape, px)
-                        drawCord(look, shape, open.value, 188f + pull.value * 72f, 1.35f)
+                        drawPouchFront(look, shape)
+                        drawCord(look, shape, open.value, 200f + pull.value * 72f)
                     }
                 }
             }
@@ -191,17 +203,17 @@ private fun Tied(pouch: Pouch, onBack: () -> Unit, onUntied: () -> Unit) {
     }
 }
 
-/** 접힌 쪽지가 입구에서 올라온다. 아래쪽은 앞자락에 가려진다. */
+/** 입구에서 올라온 접힌 쪽지의 자리. 주머니 좌표로 잰다. */
+private fun slipAt(shape: PouchShape, rise: Float) =
+    Rect(79f, lerp(shape.topY + 30f, shape.topY - 74f, rise), 121f, shape.topY + 34f)
+
+/** 접힌 쪽지. 아래쪽은 앞자락에 가려진다. */
 private fun DrawScope.slipRising(shape: PouchShape, rise: Float) {
     if (rise <= 0f) return
-    val top = lerp(shape.topY + 30f, shape.topY - 74f, rise)
-    drawRect(Paper, Offset(79f, top), Size(42f, shape.topY + 34f - top))
-    for (fold in 1..3) drawLine(Color.Black.copy(.13f), Offset(79f, top + fold * 21f), Offset(121f, top + fold * 21f), .7f)
+    val slip = slipAt(shape, rise)
+    drawRect(Paper, slip.topLeft, slip.size)
+    for (fold in 1..3) slip.top.plus(fold * 21f).let { drawLine(Color.Black.copy(.13f), Offset(slip.left, it), Offset(slip.right, it), .7f) }
 }
-
-private val Paper = Color(0xFFFBFBFA)
-private val PaperInk = Color(0xFF17161A)
-private val PaperQuiet = Color(0xFF5B5963)
 
 @Composable
 private fun Slip(
@@ -218,7 +230,7 @@ private fun Slip(
             Modifier.widthIn(max = 560.dp).weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding(),
         ) {
             Spacer(Modifier.height(8.dp))
-            Column(Modifier.fillMaxWidth().background(Paper).drawBehind { creases() }.padding(horizontal = 24.dp)) {
+            Column(Modifier.fillMaxWidth().paper().padding(horizontal = 24.dp)) {
                 VerticalLine(pouch.line, PaperInk, Modifier.align(Alignment.End).padding(top = 36.dp, bottom = 40.dp))
                 if (pouch.story.isNotEmpty()) Text(pouch.story.keepWords(), style = Type.body, color = PaperInk)
                 if (pouch.now.isNotEmpty()) {
@@ -232,7 +244,7 @@ private fun Slip(
                 Text("지난번에 남긴 말", Modifier.padding(top = 30.dp, bottom = 4.dp).semantics { heading() }, style = Type.section, color = on)
                 for (o in earlier) Column(Modifier.padding(vertical = 8.dp)) {
                     Text(o.note.keepWords(), style = Type.body, color = on)
-                    Text(shortDate(o.at), style = Type.small, color = on.copy(alpha = .8f))
+                    Text(shortDate(o.at), style = Type.small, color = on.copy(alpha = .9f))
                 }
             }
 
@@ -244,7 +256,7 @@ private fun Slip(
                 TextAction("고쳐 싸기", on, Modifier.weight(1f), onRewrap)
                 TextAction("버리기", on, Modifier.weight(1f)) { asking = true }
             }
-            HelpLines(on, on.copy(alpha = .82f), Modifier.padding(top = 36.dp, bottom = 28.dp))
+            HelpLines(on, on.copy(alpha = .9f), Modifier.padding(top = 36.dp, bottom = 28.dp))
         }
     }
 
@@ -252,17 +264,6 @@ private fun Slip(
         "이 주머니를 버릴까요?", "안에 적은 글은 되돌릴 수 없습니다. 풀어 본 기록은 남습니다.", "버리기",
         onYes = { asking = false; onDiscard() }, onNo = { asking = false },
     )
-}
-
-/** 네 번 접었다 편 자국. */
-private fun DrawScope.creases() {
-    val gap = 128.dp.toPx()
-    var y = gap
-    while (y < size.height - gap / 3) {
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(.045f)), y - 14.dp.toPx(), y), Offset(0f, y - 14.dp.toPx()), Size(size.width, 14.dp.toPx()))
-        drawLine(Color.White, Offset(0f, y + 1), Offset(size.width, y + 1), 2f)
-        y += gap
-    }
 }
 
 @Composable

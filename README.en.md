@@ -40,7 +40,7 @@ Needs Android 8.0 or later. After that, updates install from inside the app.
 
 ## Features
 
-- **Pull to open.** The home screen shows only when each pouch is for: "after a rejection", "right before an interview", "when I can't decide". Pull the cord down and the slip rises out. Let go early and it ties itself again.
+- **Pull to open.** The home screen is a patchwork cloth, one patch per pouch, and shows only when each one is for: "after a rejection", "right before an interview", "when I can't decide". Pull the cord down and the slip rises and unfolds. Let go early and it ties itself again.
 - **The slip.** One line written vertically, the Three Kingdoms story it comes from with its chapter, and one thing to do today.
 - **A note to next time.** Write how it went. It appears the next time you open that pouch.
 - **Your own pouches.** Write when to open it and what to say, pick a cloth, and tie it. The text stays hidden until you open it.

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -41,9 +42,11 @@ internal fun glyphs(text: String): List<String> {
 
 /**
  * 세로쓰기 줄 나누기. 한 줄에 [max]칸까지, 띄어쓰기는 반 칸으로 세고 낱말은 되도록 자르지 않는다.
- * 마지막 줄에 한 글자만 남는 일이 없도록 줄 수를 먼저 정하고 고르게 나눈다.
+ * 마지막 줄에 한 글자만 남는 일이 없도록 줄 수를 먼저 정하고 고르게 나눈다. 글에 줄바꿈이 있으면 거기서는 꼭 바꾼다.
  */
-internal fun verticalColumns(text: String, max: Int): List<String> {
+internal fun verticalColumns(text: String, max: Int): List<String> = text.split('\n').flatMap { columnsOf(it, max) }
+
+private fun columnsOf(text: String, max: Int): List<String> {
     val words = text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         .flatMap { word -> glyphs(word).chunked(max).map { it.joinToString("") } }
     if (words.isEmpty()) return emptyList()
@@ -70,32 +73,41 @@ internal fun verticalColumns(text: String, max: Int): List<String> {
     return pack(limit)
 }
 
-/** 오른쪽에서 왼쪽으로 읽는 세로쓰기. 글자 크기 설정과 무관하게 쪽지 폭에 맞춘다. */
+/** 쪽지에 크게 적을 때의 글자 크기. 글자 크기 설정과 무관하게 쪽지 폭에 맞춘다. */
+private fun slipSize(columns: Int): Dp = when {
+    columns <= 2 -> 42.dp
+    columns == 3 -> 38.dp
+    columns == 4 -> 32.dp
+    else -> 24.dp
+}
+
+/** 줄 사이. 글자 크기에 대한 비율. */
+private const val GAP = .36f
+
+internal fun verticalWidth(columns: Int, size: Dp): Dp = size * (columns + (columns - 1) * GAP)
+
+/** 오른쪽에서 왼쪽으로 읽는 세로쓰기. [sizeFor]는 줄 수에 맞는 글자 크기. */
 @Composable
-fun VerticalLine(text: String, color: Color, modifier: Modifier = Modifier, maxPerColumn: Int = 8) {
+fun VerticalLine(text: String, color: Color, modifier: Modifier = Modifier, maxPerColumn: Int = 8, sizeFor: (columns: Int) -> Dp = ::slipSize) {
     val columns = remember(text, maxPerColumn) { verticalColumns(text, maxPerColumn) }
-    val size: Dp = when {
-        columns.size <= 2 -> 42.dp
-        columns.size == 3 -> 38.dp
-        columns.size == 4 -> 32.dp
-        else -> 24.dp
-    }
+    val size = sizeFor(columns.size)
     val fontSize = with(LocalDensity.current) { size.toSp() }
     val style = TextStyle(
         fontFamily = SongMyung, fontSize = fontSize, lineHeight = fontSize, color = color, textAlign = TextAlign.Center,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
     )
     Row(
-        modifier.clearAndSetSemantics { contentDescription = text },
-        horizontalArrangement = Arrangement.spacedBy(size * .36f),
+        modifier.clearAndSetSemantics { contentDescription = text.replace('\n', ' ') },
+        horizontalArrangement = Arrangement.spacedBy(size * GAP),
         verticalAlignment = Alignment.Top,
     ) {
         for (column in columns.asReversed()) Column(horizontalAlignment = Alignment.CenterHorizontally) {
             for (glyph in glyphs(column)) when (glyph) {
                 " " -> Spacer(Modifier.height(size * .5f))
                 // 쉼표와 마침표는 칸의 오른쪽 위에 놓는 것이 세로쓰기 관례다
+                // 부호는 글자 상자의 아래쪽에 있으므로, 반 칸 안에 가두면 잘려서 보이지 않는다
                 ",", "." -> Box(Modifier.height(size * .5f).width(size), Alignment.TopEnd) {
-                    Text(glyph, Modifier.offset(y = -size * .45f), style = style)
+                    Text(glyph, Modifier.wrapContentHeight(Alignment.Top, unbounded = true).offset(y = -size * .5f), style = style)
                 }
                 else -> Box(Modifier.height(size * 1.1f).width(size), Alignment.Center) { Text(glyph, style = style, softWrap = false) }
             }

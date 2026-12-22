@@ -1,32 +1,38 @@
 <!doctype html>
-<!-- README 배너. ?lang=ko|en&theme=light|dark 로 열고 1280x440, 배율 2로 찍는다. -->
+<!-- README 배너. ?lang=ko|en&theme=light|dark 로 열고 1280x440, 배율 2로 찍는다. 색은 앱의 Theme.kt, Looks.kt 와 같다. -->
 <meta charset="utf-8">
 <style>
 @font-face{font-family:Pretendard;font-weight:400;src:url(../app/src/main/res/font/pretendard_regular.otf)}
 @font-face{font-family:Pretendard;font-weight:600;src:url(../app/src/main/res/font/pretendard_semibold.otf)}
 @font-face{font-family:SongMyung;src:url(../app/src/main/res/font/songmyung.ttf)}
 *{box-sizing:border-box}
-body{margin:0;width:1280px;height:440px;overflow:hidden;font-family:Pretendard;position:relative;--bg:#DFDEE4;--ink:#17161A;--quiet:#5B5963;background:var(--bg);color:var(--ink)}
-body.dark{--bg:#000;--ink:#F2F1F4;--quiet:#9F9DA8}
-.word{position:absolute;left:88px;top:118px;font-family:SongMyung;font-size:104px;line-height:1;letter-spacing:-2px}
+body{margin:0;width:1280px;height:440px;overflow:hidden;font-family:Pretendard;position:relative;background:#1B2F66;color:#fff}
+body.dark{background:#000}
+.word{position:absolute;left:72px;top:118px;font-family:SongMyung;font-size:104px;line-height:1;letter-spacing:-2px}
 .en .word{font-size:66px;top:142px}
-.en .p{left:536px}
-.tag{position:absolute;left:92px;top:250px;font-size:25px;font-weight:600;letter-spacing:-.4px}
-.sub{position:absolute;left:92px;top:292px;font-size:17px;color:var(--quiet)}
-.lining{position:absolute;right:0;top:0;width:470px;height:440px;background:#B83A28}
-.paper{position:absolute;right:88px;top:56px;width:294px;height:384px;background:#FBFBFA;color:#17161A}
+.tag{position:absolute;left:76px;top:250px;font-size:25px;font-weight:600;letter-spacing:-.4px}
+.sub{position:absolute;left:76px;top:292px;font-size:17px;opacity:.82}
+.patch{position:absolute;border-left:1px solid #fbfbfa73}
+.patch svg{position:absolute;left:18px;bottom:14px}
+.when{position:absolute;right:20px;top:0;background:#FBFBFA;color:#17161A;padding:20px 9px 16px;writing-mode:vertical-rl;font-family:SongMyung;font-size:21px;line-height:26px;letter-spacing:2px;white-space:pre}
+.paper{position:absolute;right:56px;top:48px;width:300px;height:392px;background:#FBFBFA;color:#17161A}
 .paper i{position:absolute;left:0;right:0;height:14px;background:linear-gradient(#0000,#0000000c);border-bottom:1.5px solid #fff}
-.line{position:absolute;right:34px;top:38px;writing-mode:vertical-rl;font-family:SongMyung;font-size:44px;line-height:60px;letter-spacing:4px;white-space:pre}
-.p{position:absolute;left:522px;top:84px}
+.line{position:absolute;right:34px;top:40px;writing-mode:vertical-rl;font-family:SongMyung;font-size:44px;line-height:60px;letter-spacing:4px;white-space:pre}
 </style>
 <body><div class="word"></div><div class="tag"></div><div class="sub"></div>
-<div class="lining"></div><div class="paper"><i style="top:114px"></i><i style="top:242px"></i><div class="line">울기는 성에
-들어가서</div></div><div class="p"></div>
+<div class="patch" style="left:556px;top:0;width:292px;height:220px"><div class="when">크게
+실수했을 때</div></div>
+<div class="patch" style="left:556px;top:220px;width:292px;height:220px;border-top:1px solid #fbfbfa73"><div class="when">그만둘지 말지
+모르겠을 때</div></div>
+<div class="patch" style="left:848px;top:0;width:432px;height:440px"></div>
+<div class="paper"><i style="top:114px"></i><i style="top:242px"></i><div class="line">울기는 성에
+들어가서</div></div>
 <script src="pouch.js"></script><script>
 const params=new URLSearchParams(location.search),en=params.get('lang')==='en';
 document.body.className=(en?'en ':'')+(params.get('theme')||'light');
 document.querySelector('.word').textContent=en?'Kkoe-jumeoni':'꾀주머니';
 document.querySelector('.tag').textContent=en?'Sealed pouches for bad days':'힘든 날에 하나씩 푸는 주머니';
 document.querySelector('.sub').textContent=en?'Each one says when to open it. An Android app.':'열 때가 적혀 있고, 안에는 꾀가 한 줄 들어 있습니다';
-document.querySelector('.p').innerHTML=pouch(SET[0],270);
+// 떨어졌을 때의 조각에는 주머니 대신 그 안의 쪽지를 놓는다
+document.querySelectorAll('.patch').forEach((el,i)=>{const look=SET[[6,9,0][i]];el.style.background=look[2];if(i<2)el.insertAdjacentHTML('afterbegin',pouch(look,176))});
 </script>

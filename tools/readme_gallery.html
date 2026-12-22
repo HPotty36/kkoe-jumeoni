@@ -15,6 +15,6 @@ b{display:block;font-size:25px;margin-top:22px;letter-spacing:-.5px}span{display
 </style>
 <body><main></main><script>
 const q=new URLSearchParams(location.search),en=q.get('lang')==='en',d=q.get('theme')==='dark'?'D':'L';if(d==='D')document.body.className='dark';
-const t=en?[['Pouches','Labelled with when to open'],['Pull the cord','The knot slips loose'],['The slip','One plan, one thing to do'],['Record','Dates and notes to yourself']]:[['걸이','언제 열지만 적혀 있습니다'],['끈 풀기','아래로 당기면 풀립니다'],['쪽지','꾀 한 줄과 지금 할 일'],['기록','그때 남긴 말이 모입니다']];
+const t=en?[['Pouches','Labelled with when to open'],['Pull the cord','The knot slips loose'],['The slip','One plan, one thing to do'],['Record','Dates and notes to yourself']]:[['조각보','언제 열지만 적혀 있습니다'],['끈 풀기','아래로 당기면 풀립니다'],['쪽지','꾀 한 줄과 지금 할 일'],['기록','그때 남긴 말이 모입니다']];
 document.querySelector('main').innerHTML=['1','3m2','4','5'].map((n,i)=>`<figure><img src="${q.get('dir')}/g${d}${n}.png"><b>${t[i][0]}</b><span>${t[i][1]}</span></figure>`).join('');
 </script>
