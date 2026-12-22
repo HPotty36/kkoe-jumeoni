@@ -21,10 +21,10 @@ android {
         applicationId = "dev.kkoejumeoni"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
+        versionCode = 3
         // -PversionName=… -PversionCode=… 으로 옛 버전을 만들어 실제 릴리스로 업데이트되는지 시험한다.
         versionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: versionCode
-        versionName = providers.gradleProperty("versionName").orNull ?: "0.2.0"
+        versionName = providers.gradleProperty("versionName").orNull ?: "0.2.1"
     }
     signingConfigs {
         create("release") {

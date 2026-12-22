@@ -98,6 +98,13 @@ class UpdaterTest {
         assertEquals(Trouble.Check, (u.state.value as UpdateState.Failed).trouble)
     }
 
+    @Test fun `찾아 둔 새 버전은 앱을 다시 켜도 알린다`() = runBlocking {
+        updater("0.1.0").checkIfDue(now = 1_000_000_000_000)
+        val reopened = updater("0.1.0")
+        reopened.checkIfDue(now = 1_000_000_060_000)
+        assertTrue(reopened.state.value is UpdateState.Available)
+    }
+
     @Test fun `해시가 없거나 다른 곳의 파일이면 쓰지 않는다`() {
         fun json(url: String, digest: String) = """{"tag_name":"v9","assets":[{"name":"a.apk","size":1,$digest"browser_download_url":"$url"}]}"""
         val good = "https://github.com/$REPO/releases/download/"

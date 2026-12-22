@@ -64,7 +64,7 @@ class Updater(
 
     private val busy get() = _state.value.let { it is UpdateState.Checking || it is UpdateState.Downloading || it is UpdateState.Installing }
 
-    /** 앱을 켤 때 하루에 한 번만 조용히 확인한다. 실패해도 알리지 않는다. */
+    /** 앱을 켤 때 조용히 확인한다. 최신이면 하루 동안 다시 묻지 않는다. 실패해도 알리지 않는다. */
     suspend fun checkIfDue(now: Long = System.currentTimeMillis()) {
         if (!enabled || busy || now - lastCheck() in 0 until DAY) return
         check(quiet = true, now = now)
@@ -76,8 +76,10 @@ class Updater(
         _state.value = UpdateState.Checking
         try {
             val release = withContext(Dispatchers.IO) { latest() }
-            saveLastCheck(now)
-            _state.value = if (release != null && isNewer(release.version, installed)) UpdateState.Available(release) else UpdateState.Latest
+            val newer = release?.takeIf { isNewer(it.version, installed) }
+            // 새 버전이 있으면 하루를 기다리지 않는다. 업데이트할 때까지 켤 때마다 알린다.
+            saveLastCheck(if (newer == null) now else 0)
+            _state.value = if (newer != null) UpdateState.Available(newer) else UpdateState.Latest
         } catch (e: CancellationException) {
             _state.value = before
             throw e

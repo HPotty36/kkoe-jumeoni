@@ -42,7 +42,7 @@ Needs Android 8.0 or later. After that, updates install from inside the app.
 - **A note to next time.** Write how it went. It appears the next time you open that pouch.
 - **Your own pouches.** Write when to open it and what to say, pick a cloth, and tie it. The text stays hidden until you open it.
 - **When a plan isn't enough.** Korean crisis lines (109 and 1577-0199, both 24 hours) are at the end of the home screen and of every slip.
-- **In-app updates.** Once a day the app checks GitHub for a new release. Before installing, it checks the file's size and SHA-256 against the release, that it is signed with the same key as the installed app, and that it is newer.
+- **In-app updates.** Once a day the app checks GitHub for a new release and shows it on the home screen until you update. The first time, Android asks you to let the app install updates. Before installing, it checks the file's size and SHA-256 against the release, that it is signed with the same key as the installed app, and that it is newer.
 
 ### Storage and network
 
